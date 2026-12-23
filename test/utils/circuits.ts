@@ -3,7 +3,7 @@ import {
   createConstructorContext,
   rawTokenType,
   sampleContractAddress,
-} from "@midnight-ntwrk/compact-runtime";
+} from "@midnightntwrk/compact-runtime-v2";
 import { Contract } from "@shieldedpools/contracts";
 
 export const bytes = (fill: number) => new Uint8Array(32).fill(fill);

@@ -12,8 +12,8 @@ import * as path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
-import { createConstructorContext } from "@midnight-ntwrk/compact-runtime";
-import * as ledger from "@midnightntwrk/ledger-v9";
+import { createConstructorContext } from "@midnightntwrk/compact-runtime-v2";
+import * as ledger from "@midnightntwrk/ledger-v10";
 import * as bip39 from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { NoOpTransactionHistoryStorage, WalletTransaction } from "@midnightntwrk/wallet-sdk-abstractions";
@@ -40,7 +40,7 @@ const TIMEOUT_MS = 10 * 60 * 1000;
 const SYNC_TIMEOUT_MS = Number(process.env.MIDNIGHT_SYNC_MINUTES || 300) * 60 * 1000;
 // The exit code when the sync ran out of time, and its progress was saved to resume from.
 const SYNC_UNFINISHED = 75;
-const V9 = DefaultForkSchedule.v9;
+const V10 = DefaultForkSchedule.v10;
 const DEFLATE_PROTOCOL = "graphql-transport-ws+deflate";
 
 export interface Network {
@@ -170,7 +170,7 @@ async function indexer<T>(indexerHttp: string, query: string): Promise<T | undef
   return data;
 }
 
-// This builds ledger 9 transactions, and the wallet needs the chain's own DUST parameters, which a
+// This builds ledger 10 transactions, and the wallet needs the chain's own DUST parameters, which a
 // public network can change from the ledger's initial ones.
 async function chainParameters(indexerHttp: string): Promise<ledger.LedgerParameters> {
   const data = await indexer<{ block: { protocolVersion: number; ledgerParameters: string } }>(
@@ -178,8 +178,8 @@ async function chainParameters(indexerHttp: string): Promise<ledger.LedgerParame
     "{block{protocolVersion ledgerParameters}}",
   );
   if (!data?.block) throw new Error("The indexer has no block yet");
-  if (BigInt(data.block.protocolVersion) < V9) {
-    throw new Error(`The chain is at protocol version ${data.block.protocolVersion}, before ledger 9`);
+  if (BigInt(data.block.protocolVersion) < V10) {
+    throw new Error(`The chain is at protocol version ${data.block.protocolVersion}, before ledger 10`);
   }
   return ledger.LedgerParameters.deserialize(Buffer.from(data.block.ledgerParameters, "hex"));
 }
@@ -256,24 +256,20 @@ async function openWallet(
       costParameters: { feeBlocksMargin: id === "undeployed" ? 100 : 5 },
       txHistoryStorage: new NoOpTransactionHistoryStorage(),
     },
-    // A saved state holds no keys, and may come from before ledger 9, so a restored wallet starts
-    // from the seed, which answers for both ledger versions.
-    shielded: async (cfg) => {
-      if (saved === undefined) return ShieldedWallet(cfg).startWithSeed(seeds.shielded);
-      const wallet = ShieldedWallet(cfg).restore(saved.shielded);
-      await wallet.startWithSeed(seeds.shielded);
-      return wallet;
-    },
+    // A saved state holds no keys, so a restored wallet gets them from facade.start below, as seeds,
+    // which answer for every ledger version.
+    shielded: (cfg) =>
+      saved === undefined
+        ? ShieldedWallet(cfg).startWithSeed(seeds.shielded)
+        : ShieldedWallet(cfg).restore(saved.shielded),
     unshielded: (cfg) =>
       saved === undefined
         ? UnshieldedWallet(cfg).startWithPublicKey(PublicKey.fromKeyStore(keystore))
         : UnshieldedWallet(cfg).restore(saved.unshielded),
-    dust: async (cfg) => {
-      if (saved === undefined) return DustWallet(cfg).startWithSeed(seeds.dust, parameters.dust);
-      const wallet = DustWallet(cfg).restore(saved.dust);
-      await wallet.startWithSeed(seeds.dust);
-      return wallet;
-    },
+    dust: (cfg) =>
+      saved === undefined
+        ? DustWallet(cfg).startWithSeed(seeds.dust, parameters.dust)
+        : DustWallet(cfg).restore(saved.dust),
   });
   await facade.start(seeds);
   return facade;
@@ -426,7 +422,7 @@ async function main(): Promise<number> {
     const ttl = new Date(Date.now() + TX_TTL_MS);
     const intent = ledger.Intent.new(ttl).addDeploy(deploy);
     const tx = ledger.Transaction.fromParts(id, undefined, undefined, intent);
-    const handle = WalletTransaction.adopt("Unproven", tx, V9);
+    const handle = WalletTransaction.adopt("Unproven", tx, V10);
     await waitForFeeBudget(facade, handle, ttl);
     const recipe = await facade.balanceUnprovenTransaction(handle, { ttl });
     const txId = await facade.submitTransaction(await facade.finalizeRecipe(recipe));

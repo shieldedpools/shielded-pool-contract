@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { rawTokenType, sampleContractAddress } from "@midnight-ntwrk/compact-runtime";
-import { coinCommitment } from "@midnightntwrk/ledger-v9";
+import { rawTokenType, sampleContractAddress } from "@midnightntwrk/compact-runtime-v2";
+import { coinCommitment } from "@midnightntwrk/ledger-v10";
 
 import {
   address,

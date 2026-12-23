@@ -83,6 +83,8 @@ This pays the fee from the wallet with that seed, using a proof server on `127.0
 - `MIDNIGHT_SYNC_MINUTES` sets how long the wallet may take to sync from genesis, 300 by default. In November 2026 that took 57 minutes on mainnet and about 4 hours on preprod.
 - `MIDNIGHT_WALLET_STATE` names a file to carry a long sync over several runs. When the sync runs out of time, its progress is saved there, encrypted to the seed, and the script exits with code 75. The next run resumes from it. `npm run -s deploy -- --sync-only` stops once the wallet has synced, and saves it there for the run that deploys.
 
+This version targets ledger 10, which no public network runs yet. We will deploy the new contract to public networks once they run ledger 10; until then it only deploys to the local network. The script stops before spending anything on a chain that is still on ledger 9.
+
 Public networks use the [deploy workflow](.github/workflows/deploy.yml). Run it from `main` with a published version. It builds that version from its tag, and refuses to deploy unless the build matches the npm package byte for byte. A run has 12 hours: the wallet's sync can carry over two jobs of nearly 5 hours each, since GitHub stops a job after 6, and the deploy itself gets a third job.
 
 ## License

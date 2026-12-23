@@ -11,7 +11,8 @@ name: Deploy
 #   - for preprod and mainnet, the BLOCKFROST_PROJECT_ID secret: a Blockfrost token for that
 #     network, since Midnight retired its own endpoints for both
 #
-# Preview and preprod run the same ledger 9 versions as mainnet, so either can rehearse a deploy.
+# This version targets ledger 10, which no public network runs yet. Deploying the new contract waits
+# until one does: the script refuses a chain still on ledger 9, whatever release is chosen.
 #
 # A new wallet syncs from genesis, which took 57 minutes on mainnet in November 2026 and was on course
 # for about 4 hours on preprod. GitHub stops a job after 6 hours, so the sync can carry over two jobs,

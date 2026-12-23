@@ -14,17 +14,17 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "ut
 
 describe("release artifacts", () => {
   it("record the pinned compiler and proving backend", () => {
-    assert.equal(info["compiler-version"], "0.36.0");
-    assert.equal(info["language-version"], "0.28.0");
-    assert.equal(info["runtime-version"], "0.21.0");
-    // From 0.36 this prints the zkir-v3 version, the only backend, not the ledger's.
-    const zkir = execFileSync("compact", ["compile", "+0.36.0", "--ledger-version"], {
+    assert.equal(info["compiler-version"], "0.38.0");
+    assert.equal(info["language-version"], "0.30.0");
+    assert.equal(info["runtime-version"], "0.23.0");
+    // This prints the version of zkir-v4, the ledger 10 backend, not the ledger's.
+    const zkir = execFileSync("compact", ["compile", "+0.38.0", "--feature-ledger-10", "--ledger-version"], {
       encoding: "utf8",
     });
-    assert.match(zkir, /^zkir-3\./);
-    assert.match(manifest.scripts.build, /\+0\.36\.0/);
+    assert.match(zkir, /^zkir-4\./);
+    assert.match(manifest.scripts.build, /\+0\.38\.0/);
     const setup = fs.readFileSync(path.join(root, ".github/actions/setup/action.yml"), "utf8");
-    assert.match(setup, /compact" update 0\.36\.0 /);
+    assert.match(setup, /compact" update 0\.38\.0 /);
   });
 
   it("export the generated contract", () => {
@@ -53,7 +53,7 @@ describe("package boundary", () => {
   });
 
   it("keeps the deploy script and what it needs out of the package", () => {
-    assert.deepEqual(Object.keys(manifest.dependencies), ["@midnight-ntwrk/compact-runtime"]);
+    assert.deepEqual(Object.keys(manifest.dependencies), ["@midnightntwrk/compact-runtime-v2"]);
     assert.ok(manifest.files.every((file: string) => file.startsWith("contract/")));
   });
 
