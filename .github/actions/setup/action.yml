@@ -12,6 +12,8 @@ runs:
       env:
         COMPACT_TOOL_VERSION: 0.5.1
         COMPACT_TOOL_SHA256: 684c6b3d2eef9484aabba7a0820c166ae5c169f3aecf28cbea2074840263ba66
+        # compact update calls GitHub's API, whose limit without a token is shared by the runner's IP.
+        GITHUB_TOKEN: ${{ github.token }}
       run: |
         archive=compact-x86_64-unknown-linux-musl.tar.xz
         cd "$RUNNER_TEMP"
